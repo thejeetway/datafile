@@ -1,0 +1,1512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pharma Export Analytics Dashboard</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f0f2f5;
+            color: #2c3e50;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: #1a3a52;
+            color: white;
+            padding: 40px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        header p {
+            font-size: 13px;
+            opacity: 0.9;
+        }
+
+        .upload-section {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border: 1px solid #cbd5e0;
+        }
+
+        .upload-area {
+            border: 2px dashed #2c5282;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: white;
+            margin-bottom: 20px;
+        }
+
+        .upload-area:hover {
+            border-color: #1a3a52;
+            background: #e6f0ff;
+        }
+
+        .upload-area.drag-over {
+            border-color: #16a34a;
+            background: #dcfce7;
+        }
+
+        .upload-text {
+            font-size: 16px;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 6px;
+        }
+
+        .upload-subtext {
+            font-size: 12px;
+            color: #718096;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #2c5282;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        button:hover {
+            background: #1a3a52;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+        }
+
+        button.danger {
+            background: #dc2626;
+        }
+
+        button.danger:hover {
+            background: #b91c1c;
+        }
+
+        button.success {
+            background: #16a34a;
+        }
+
+        button.success:hover {
+            background: #15803d;
+        }
+
+        .alert {
+            padding: 15px 20px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            display: none;
+            border-left: 4px solid;
+            font-size: 13px;
+        }
+
+        .alert.show {
+            display: block;
+        }
+
+        .alert.success {
+            background: #dcfce7;
+            color: #15803d;
+            border-left-color: #16a34a;
+        }
+
+        .alert.error {
+            background: #fee2e2;
+            color: #991b1b;
+            border-left-color: #dc2626;
+        }
+
+        .alert.info {
+            background: #dbeafe;
+            color: #0c2340;
+            border-left-color: #2c5282;
+        }
+
+        .file-list {
+            background: #f9fafb;
+            padding: 15px;
+            border-radius: 6px;
+            display: none;
+            border: 1px solid #e5e7eb;
+        }
+
+        .file-item {
+            background: white;
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid #2c5282;
+        }
+
+        .file-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .file-name {
+            font-weight: 600;
+            font-size: 13px;
+            color: #2c3e50;
+            margin-bottom: 4px;
+        }
+
+        .file-info {
+            font-size: 12px;
+            color: #718096;
+        }
+
+        .remove-btn {
+            background: #dc2626;
+            padding: 6px 12px;
+            font-size: 12px;
+            width: auto;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .metric-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border: 1px solid #cbd5e0;
+            text-align: center;
+        }
+
+        .metric-label {
+            font-size: 11px;
+            color: #718096;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+
+        .metric-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #1a3a52;
+            line-height: 1;
+            margin-bottom: 6px;
+        }
+
+        .metric-subtitle {
+            font-size: 12px;
+            color: #a0aec0;
+        }
+
+        .filters-section {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border: 1px solid #cbd5e0;
+        }
+
+        .filter-title {
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            letter-spacing: 0.5px;
+        }
+
+        .filter-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .filter-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        select {
+            padding: 8px 12px;
+            border: 1px solid #cbd5e0;
+            border-radius: 6px;
+            font-size: 12px;
+            background: white;
+            color: #2c3e50;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: #2c5282;
+            box-shadow: 0 0 0 3px rgba(44, 82, 130, 0.1);
+        }
+
+        .reset-filters-btn {
+            background: #718096;
+            padding: 8px 16px;
+            font-size: 12px;
+            width: auto;
+            align-self: flex-end;
+        }
+
+        .reset-filters-btn:hover {
+            background: #4a5568;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .chart-container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border: 1px solid #cbd5e0;
+        }
+
+        .chart-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #2c5282;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 380px;
+        }
+
+        .risk-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .risk-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border: 1px solid #cbd5e0;
+            border-left: 4px solid #d97706;
+        }
+
+        .risk-label {
+            font-size: 11px;
+            color: #718096;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .risk-score {
+            font-size: 28px;
+            font-weight: 700;
+            color: #1a3a52;
+            margin-bottom: 8px;
+        }
+
+        .risk-level {
+            font-size: 12px;
+            font-weight: 600;
+            padding: 4px 8px;
+            border-radius: 4px;
+            display: inline-block;
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .risk-level.high {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .risk-flags {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border: 1px solid #cbd5e0;
+            border-left: 4px solid #dc2626;
+        }
+
+        .risk-flag-title {
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            letter-spacing: 0.5px;
+        }
+
+        .flag-list {
+            list-style: none;
+        }
+
+        .flag-item {
+            padding: 10px 0;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 12px;
+        }
+
+        .flag-item:last-child {
+            border-bottom: none;
+        }
+
+        .flag-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #dc2626;
+            margin-right: 8px;
+        }
+
+        .table-section {
+            background: white;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border: 1px solid #cbd5e0;
+            overflow: hidden;
+        }
+
+        .table-header {
+            padding: 20px;
+            background: #f9fafb;
+            border-bottom: 1px solid #cbd5e0;
+        }
+
+        .table-title {
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #2c3e50;
+            letter-spacing: 0.5px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        thead {
+            background: #1a3a52;
+            color: white;
+        }
+
+        th {
+            padding: 12px 15px;
+            text-align: left;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-size: 11px;
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        tbody tr:hover {
+            background: #f9fafb;
+        }
+
+        tbody tr:nth-child(even) {
+            background: #fafbfc;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #718096;
+        }
+
+        .empty-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        .empty-state p {
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            animation: fadeIn 0.3s;
+        }
+
+        .modal-content {
+            background: white;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+        }
+
+        .modal-header {
+            font-size: 18px;
+            font-weight: 700;
+            color: #1a3a52;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #2c5282;
+            padding-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #718096;
+            padding: 0;
+            width: auto;
+        }
+
+        .close-btn:hover {
+            color: #2c3e50;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 12px;
+        }
+
+        .detail-label {
+            font-weight: 600;
+            color: #2c5282;
+            min-width: 140px;
+        }
+
+        .detail-value {
+            color: #2c3e50;
+            text-align: right;
+            flex: 1;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .export-buttons {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 20px;
+        }
+
+        .export-btn {
+            background: #2c5282;
+            padding: 10px 20px;
+            font-size: 12px;
+        }
+
+        footer {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 12px;
+            color: #718096;
+            border: 1px solid #cbd5e0;
+            margin-top: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .risk-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .filter-group {
+                grid-template-columns: 1fr;
+            }
+
+            table {
+                font-size: 11px;
+            }
+
+            th, td {
+                padding: 8px 10px;
+            }
+
+            header {
+                padding: 20px;
+            }
+
+            header h1 {
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <h1>Pharma Export Analytics Dashboard</h1>
+            <p>Executive Market Intelligence Platform - Data-Backed Analysis</p>
+        </header>
+
+        <!-- Alert -->
+        <div id="alert" class="alert"></div>
+
+        <!-- Upload Section -->
+        <div class="upload-section">
+            <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+                <div class="upload-text">Click to Upload CSV or Drag & Drop</div>
+                <div class="upload-subtext">Supports multiple CSV files with pharmaceutical export data</div>
+            </div>
+            <input type="file" id="fileInput" accept=".csv" multiple>
+            
+            <div class="button-group">
+                <button class="success" onclick="dashboard.loadSampleData()">Load Sample Data</button>
+                <button onclick="dashboard.downloadTemplate()">Download Template</button>
+                <button class="danger" onclick="dashboard.clearAll()">Clear All Data</button>
+            </div>
+
+            <div class="file-list" id="fileList"></div>
+        </div>
+
+        <!-- Filters Section -->
+        <div class="filters-section" id="filtersSection" style="display:none;">
+            <div class="filter-title">Filter Dashboard</div>
+            <div class="filter-group">
+                <div class="filter-item">
+                    <label class="filter-label">Product (Molecule)</label>
+                    <select id="productFilter" onchange="dashboard.applyFilters()">
+                        <option value="">All Products</option>
+                    </select>
+                </div>
+                <div class="filter-item">
+                    <label class="filter-label">Country</label>
+                    <select id="countryFilter" onchange="dashboard.applyFilters()">
+                        <option value="">All Countries</option>
+                    </select>
+                </div>
+                <div class="filter-item">
+                    <label class="filter-label">Consignee (Buyer)</label>
+                    <select id="consigneeFilter" onchange="dashboard.applyFilters()">
+                        <option value="">All Consignees</option>
+                    </select>
+                </div>
+                <div class="filter-item">
+                    <label class="filter-label">Company (Shipper)</label>
+                    <select id="companyFilter" onchange="dashboard.applyFilters()">
+                        <option value="">All Companies</option>
+                    </select>
+                </div>
+            </div>
+            <button class="reset-filters-btn" onclick="dashboard.resetFilters()">Reset Filters</button>
+        </div>
+
+        <!-- Key Metrics -->
+        <div class="metrics-grid" id="metricsGrid">
+            <div class="empty-state">No data loaded - Upload CSV files to begin analysis</div>
+        </div>
+
+        <!-- Charts -->
+        <div class="charts-grid">
+            <div class="chart-container">
+                <div class="chart-title">Top 15 Products by Revenue</div>
+                <div class="chart-wrapper"><canvas id="productsChart"></canvas></div>
+            </div>
+            <div class="chart-container">
+                <div class="chart-title">Top 15 Countries by Revenue</div>
+                <div class="chart-wrapper"><canvas id="countriesChart"></canvas></div>
+            </div>
+            <div class="chart-container">
+                <div class="chart-title">Top 15 Consignees by Revenue</div>
+                <div class="chart-wrapper"><canvas id="consigneesChart"></canvas></div>
+            </div>
+            <div class="chart-container">
+                <div class="chart-title">Revenue Distribution by Country</div>
+                <div class="chart-wrapper"><canvas id="countryPieChart"></canvas></div>
+            </div>
+            <div class="chart-container">
+                <div class="chart-title">Revenue Distribution by Consignee</div>
+                <div class="chart-wrapper"><canvas id="consigneePieChart"></canvas></div>
+            </div>
+        </div>
+
+        <!-- Risk Analysis -->
+        <div class="risk-grid" id="riskGrid"></div>
+        <div class="risk-flags" id="riskFlags" style="display:none;">
+            <div class="risk-flag-title">Risk Alerts & Warnings</div>
+            <ul class="flag-list" id="flagList"></ul>
+        </div>
+
+        <!-- Matrices -->
+        <div class="table-section" id="productCountryMatrix" style="display:none;">
+            <div class="table-header"><div class="table-title">Product × Country Revenue Matrix (Top 20 Products)</div></div>
+            <div class="table-wrapper">
+                <table id="productCountryTable">
+                    <thead></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="table-section" id="consigneeCountryMatrix" style="display:none;">
+            <div class="table-header"><div class="table-title">Consignee × Country Revenue Matrix (Top 15)</div></div>
+            <div class="table-wrapper">
+                <table id="consigneeCountryTable">
+                    <thead></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="table-section" id="productConsigneeMatrix" style="display:none;">
+            <div class="table-header"><div class="table-title">Product × Consignee Revenue Matrix (Top 15)</div></div>
+            <div class="table-wrapper">
+                <table id="productConsigneeTable">
+                    <thead></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Data Table -->
+        <div class="table-section" id="dataTableSection" style="display:none;">
+            <div class="table-header"><div class="table-title">Transaction Details (Top 500 Records)</div></div>
+            <div class="table-wrapper">
+                <table id="dataTable">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Country</th>
+                            <th>Consignee</th>
+                            <th>Company</th>
+                            <th>FOB Value ($)</th>
+                            <th>Quantity (Units)</th>
+                            <th>Form</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer>
+            <p>Last Updated: <span id="timestamp">--</span></p>
+            <div class="export-buttons">
+                <button class="export-btn" onclick="dashboard.exportCSV()">Export Data as CSV</button>
+                <button class="export-btn" onclick="dashboard.exportJSON()">Export Data as JSON</button>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Modal -->
+    <div id="detailModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span>Transaction Details</span>
+                <button class="close-btn" onclick="dashboard.closeModal()">&times;</button>
+            </div>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <script>
+        const dashboard = {
+            rawData: [],
+            filteredData: [],
+            companies: {},
+            charts: {},
+            filters: {
+                product: '',
+                country: '',
+                consignee: '',
+                company: ''
+            },
+
+            init() {
+                this.setupEventListeners();
+                this.showAlert('Ready to upload pharmaceutical data', 'info');
+            },
+
+            setupEventListeners() {
+                const uploadArea = document.getElementById('uploadArea');
+                const fileInput = document.getElementById('fileInput');
+
+                fileInput.addEventListener('change', (e) => this.handleFileSelect(e.target.files));
+
+                uploadArea.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    uploadArea.classList.add('drag-over');
+                });
+
+                uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('drag-over'));
+
+                uploadArea.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    uploadArea.classList.remove('drag-over');
+                    this.handleFileSelect(e.dataTransfer.files);
+                });
+            },
+
+            handleFileSelect(files) {
+                if (files.length === 0) return;
+
+                let processed = 0;
+                const total = files.length;
+
+                Array.from(files).forEach(file => {
+                    if (!file.name.endsWith('.csv')) {
+                        this.showAlert('Only CSV files supported', 'error');
+                        return;
+                    }
+
+                    const reader = new FileReader();
+                    const fileName = file.name.replace('.csv', '');
+
+                    reader.onload = (e) => {
+                        try {
+                            Papa.parse(e.target.result, {
+                                header: true,
+                                skipEmptyLines: true,
+                                complete: (results) => {
+                                    if (results.data.length > 0) {
+                                        this.processData(results.data, fileName);
+                                        processed++;
+
+                                        if (processed === total) {
+                                            this.renderDashboard();
+                                            this.showAlert(`Loaded ${total} file(s) with ${this.rawData.length} records`, 'success');
+                                        }
+                                    }
+                                },
+                                error: (err) => {
+                                    this.showAlert(`Error parsing ${fileName}: ${err.message}`, 'error');
+                                }
+                            });
+                        } catch (error) {
+                            this.showAlert(`Error: ${error.message}`, 'error');
+                        }
+                    };
+
+                    reader.readAsText(file);
+                });
+            },
+
+            parseValue(value) {
+                if (!value) return 0;
+                
+                let num = String(value).trim();
+                
+                // Handle K suffix (thousands)
+                if (num.includes('K')) {
+                    num = num.replace(/[^0-9.]/g, '');
+                    return parseFloat(num) * 1000 || 0;
+                }
+                
+                // Handle M suffix (millions)
+                if (num.includes('M')) {
+                    num = num.replace(/[^0-9.]/g, '');
+                    return parseFloat(num) * 1000000 || 0;
+                }
+                
+                // Handle "Million" text
+                if (num.toLowerCase().includes('million')) {
+                    num = num.replace(/[^0-9.]/g, '');
+                    return parseFloat(num) * 1000000 || 0;
+                }
+                
+                // Remove currency symbols and commas
+                num = num.replace(/[$,]/g, '');
+                return parseFloat(num) || 0;
+            },
+
+            processData(rows, companyName) {
+                rows.forEach(row => {
+                    // Find correct column names (case-insensitive)
+                    const getColumn = (aliases) => {
+                        for (let alias of aliases) {
+                            for (let key in row) {
+                                if (key.toLowerCase().includes(alias.toLowerCase())) {
+                                    return row[key];
+                                }
+                            }
+                        }
+                        return '';
+                    };
+
+                    const molecule = getColumn(['molecule', 'product_name', 'product']) || 'Unknown';
+                    const fobValue = getColumn(['f.o.b', 'fob', 'revenue', 'value']);
+                    const country = getColumn(['country', 'destination']) || 'Unknown';
+                    const consignee = getColumn(['consignee', 'buyer', 'recipient']) || 'Unknown';
+                    const shipper = getColumn(['shipper', 'company', 'exporter']) || companyName;
+                    const quantity = getColumn(['qty', 'quantity', 'units']);
+                    const form = getColumn(['form', 'type', 'dosage']) || 'N/A';
+
+                    const parsedFOB = this.parseValue(fobValue);
+                    const parsedQty = this.parseValue(quantity);
+
+                    if (parsedFOB > 0) {
+                        const record = {
+                            molecule: molecule.trim(),
+                            fobValue: parsedFOB,
+                            country: country.trim(),
+                            consignee: consignee.trim(),
+                            shipper: shipper.trim(),
+                            quantity: parsedQty,
+                            form: form.trim()
+                        };
+
+                        this.rawData.push(record);
+
+                        if (!this.companies[shipper]) {
+                            this.companies[shipper] = [];
+                        }
+                        this.companies[shipper].push(record);
+                    }
+                });
+            },
+
+            loadSampleData() {
+                this.rawData = [
+                    { molecule: 'LENALIDOMIDE', country: 'UNITED STATES', consignee: 'Eversana Life Sciences Services LLC', shipper: 'Cadila Healthcare', fobValue: 229760000, quantity: 343392, form: 'CAPSULES' },
+                    { molecule: 'LENALIDOMIDE', country: 'Sri Lanka', consignee: 'Sunshine Healthcare Lanka Ltd', shipper: 'Cadila Healthcare', fobValue: 610000, quantity: 2000, form: 'CAPSULES' },
+                    { molecule: 'TAMSULOSIN', country: 'UNITED STATES', consignee: 'Eversana Life Sciences Services LLC', shipper: 'Zydus Cadila', fobValue: 18780000, quantity: 326424000, form: 'CAPSULES' },
+                    { molecule: 'MESALAMINE DELAYED RELEASE', country: 'UNITED STATES', consignee: 'Eversana Life Science Services', shipper: 'Cadila Healthcare', fobValue: 18510000, quantity: 25944960, form: 'TABLETS (DR)' },
+                    { molecule: 'HYDROXYCHLOROQUINE', country: 'UNITED STATES', consignee: 'Eversana Life Sciences Services LLC', shipper: 'Cadila Healthcare', fobValue: 11790000, quantity: 33486000, form: 'TABLETS' },
+                    { molecule: 'SPIRONOLACTONE', country: 'UNITED STATES', consignee: 'Eversana Life Sciences Services LLC', shipper: 'Lupin', fobValue: 7540000, quantity: 8000000, form: 'TABLETS' },
+                    { molecule: 'LENALIDOMIDE', country: 'Brazil', consignee: 'Distribuidora Farmacêutica', shipper: 'Cadila Healthcare', fobValue: 8900000, quantity: 29200, form: 'CAPSULES' },
+                    { molecule: 'ATORVASTATIN', country: 'MEXICO', consignee: 'Farmacéutica del Norte', shipper: 'Global Pharma', fobValue: 9810000, quantity: 18500000, form: 'TABLETS' },
+                    { molecule: 'METFORMIN', country: 'Thailand', consignee: 'Thai Pharma Solutions', shipper: 'Lupin', fobValue: 5780000, quantity: 42000000, form: 'TABLETS' },
+                    { molecule: 'IBUPROFEN', country: 'UNITED STATES', consignee: 'Eversana Life Science Services', shipper: 'Cadila Healthcare', fobValue: 12300000, quantity: 156000000, form: 'TABLETS' }
+                ];
+
+                this.companies['All Companies'] = this.rawData;
+                this.updateFileList();
+                this.renderDashboard();
+                this.showAlert('Sample data loaded successfully', 'success');
+            },
+
+            updateFileList() {
+                const fileList = document.getElementById('fileList');
+                const companies = Object.keys(this.companies);
+
+                if (companies.length > 0) {
+                    fileList.style.display = 'block';
+                    fileList.innerHTML = '<div style="margin-bottom: 12px; font-weight: 600; color: #2c3e50; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;">Loaded Files:</div>';
+                    
+                    companies.forEach(company => {
+                        const count = this.companies[company].length;
+                        fileList.innerHTML += `
+                            <div class="file-item">
+                                <div>
+                                    <div class="file-name">${company}</div>
+                                    <div class="file-info">${count.toLocaleString()} records</div>
+                                </div>
+                                <button class="remove-btn" onclick="dashboard.removeCompany('${company}')">Remove</button>
+                            </div>
+                        `;
+                    });
+                }
+            },
+
+            removeCompany(company) {
+                this.rawData = this.rawData.filter(row => row.shipper !== company);
+                delete this.companies[company];
+                this.updateFileList();
+                this.renderDashboard();
+            },
+
+            populateFilters() {
+                const products = [...new Set(this.filteredData.map(r => r.molecule))].sort();
+                const countries = [...new Set(this.filteredData.map(r => r.country))].sort();
+                const consignees = [...new Set(this.filteredData.map(r => r.consignee))].sort();
+                const companies = [...new Set(this.filteredData.map(r => r.shipper))].sort();
+
+                const productSelect = document.getElementById('productFilter');
+                productSelect.innerHTML = '<option value="">All Products</option>';
+                products.forEach(p => productSelect.innerHTML += `<option value="${p}">${p}</option>`);
+
+                const countrySelect = document.getElementById('countryFilter');
+                countrySelect.innerHTML = '<option value="">All Countries</option>';
+                countries.forEach(c => countrySelect.innerHTML += `<option value="${c}">${c}</option>`);
+
+                const consigneeSelect = document.getElementById('consigneeFilter');
+                consigneeSelect.innerHTML = '<option value="">All Consignees</option>';
+                consignees.forEach(c => consigneeSelect.innerHTML += `<option value="${c}">${c}</option>`);
+
+                const companySelect = document.getElementById('companyFilter');
+                companySelect.innerHTML = '<option value="">All Companies</option>';
+                companies.forEach(c => companySelect.innerHTML += `<option value="${c}">${c}</option>`);
+            },
+
+            applyFilters() {
+                this.filters.product = document.getElementById('productFilter').value;
+                this.filters.country = document.getElementById('countryFilter').value;
+                this.filters.consignee = document.getElementById('consigneeFilter').value;
+                this.filters.company = document.getElementById('companyFilter').value;
+
+                this.filteredData = this.rawData.filter(row => {
+                    return (!this.filters.product || row.molecule === this.filters.product) &&
+                           (!this.filters.country || row.country === this.filters.country) &&
+                           (!this.filters.consignee || row.consignee === this.filters.consignee) &&
+                           (!this.filters.company || row.shipper === this.filters.company);
+                });
+
+                this.renderCharts();
+                this.renderMetrics();
+                this.renderRiskAnalysis();
+                this.renderMatrices();
+                this.renderDataTable();
+            },
+
+            resetFilters() {
+                this.filters = { product: '', country: '', consignee: '', company: '' };
+                document.getElementById('productFilter').value = '';
+                document.getElementById('countryFilter').value = '';
+                document.getElementById('consigneeFilter').value = '';
+                document.getElementById('companyFilter').value = '';
+                this.applyFilters();
+            },
+
+            renderDashboard() {
+                if (this.rawData.length === 0) {
+                    document.getElementById('metricsGrid').innerHTML = '<div class="empty-state">No data loaded - Upload CSV files to begin analysis</div>';
+                    document.getElementById('filtersSection').style.display = 'none';
+                    return;
+                }
+
+                this.filteredData = [...this.rawData];
+                document.getElementById('filtersSection').style.display = 'block';
+                this.populateFilters();
+                this.renderMetrics();
+                this.renderCharts();
+                this.renderRiskAnalysis();
+                this.renderMatrices();
+                this.renderDataTable();
+                this.updateTimestamp();
+            },
+
+            renderMetrics() {
+                const data = this.filteredData;
+                if (data.length === 0) {
+                    document.getElementById('metricsGrid').innerHTML = '<div class="empty-state">No data matches current filters</div>';
+                    return;
+                }
+
+                const totalRevenue = data.reduce((sum, r) => sum + r.fobValue, 0);
+                const transactions = data.length;
+                const uniqueProducts = new Set(data.map(r => r.molecule)).size;
+                const uniqueConsignees = new Set(data.map(r => r.consignee)).size;
+                const uniqueCountries = new Set(data.map(r => r.country)).size;
+
+                const topProduct = [...new Map(data.map(r => [r.molecule, data.filter(x => x.molecule === r.molecule).reduce((s, x) => s + x.fobValue, 0)])).entries()].sort((a, b) => b[1] - a[1])[0];
+                const topCountry = [...new Map(data.map(r => [r.country, data.filter(x => x.country === r.country).reduce((s, x) => s + x.fobValue, 0)])).entries()].sort((a, b) => b[1] - a[1])[0];
+                const topConsignee = [...new Map(data.map(r => [r.consignee, data.filter(x => x.consignee === r.consignee).reduce((s, x) => s + x.fobValue, 0)])).entries()].sort((a, b) => b[1] - a[1])[0];
+
+                document.getElementById('metricsGrid').innerHTML = `
+                    <div class="metric-card">
+                        <div class="metric-label">Total Export Revenue</div>
+                        <div class="metric-value">$${(totalRevenue / 1000000).toFixed(2)}M</div>
+                        <div class="metric-subtitle">US Dollars</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Total Transactions</div>
+                        <div class="metric-value">${transactions.toLocaleString()}</div>
+                        <div class="metric-subtitle">Shipments</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Unique Products</div>
+                        <div class="metric-value">${uniqueProducts}</div>
+                        <div class="metric-subtitle">Molecules</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Unique Consignees</div>
+                        <div class="metric-value">${uniqueConsignees}</div>
+                        <div class="metric-subtitle">Buyers</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Unique Countries</div>
+                        <div class="metric-value">${uniqueCountries}</div>
+                        <div class="metric-subtitle">Destinations</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Top Product</div>
+                        <div class="metric-value" style="font-size: 16px;">${topProduct[0].substring(0, 15)}</div>
+                        <div class="metric-subtitle">$${(topProduct[1] / 1000000).toFixed(2)}M</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Top Country</div>
+                        <div class="metric-value" style="font-size: 16px;">${topCountry[0]}</div>
+                        <div class="metric-subtitle">$${(topCountry[1] / 1000000).toFixed(2)}M</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Top Consignee</div>
+                        <div class="metric-value" style="font-size: 16px;">${topConsignee[0].substring(0, 15)}</div>
+                        <div class="metric-subtitle">$${(topConsignee[1] / 1000000).toFixed(2)}M</div>
+                    </div>
+                `;
+            },
+
+            renderCharts() {
+                const data = this.filteredData;
+                if (data.length === 0) return;
+
+                // Top Products
+                const productMap = new Map();
+                data.forEach(r => {
+                    productMap.set(r.molecule, (productMap.get(r.molecule) || 0) + r.fobValue);
+                });
+                const topProducts = Array.from(productMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 15);
+
+                this.createHorizontalChart('productsChart', {
+                    labels: topProducts.map(p => p[0].substring(0, 25)),
+                    datasets: [{
+                        label: 'FOB Value ($M)',
+                        data: topProducts.map(p => p[1] / 1000000),
+                        backgroundColor: '#2c5282'
+                    }]
+                });
+
+                // Top Countries
+                const countryMap = new Map();
+                data.forEach(r => {
+                    countryMap.set(r.country, (countryMap.get(r.country) || 0) + r.fobValue);
+                });
+                const topCountries = Array.from(countryMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 15);
+
+                this.createHorizontalChart('countriesChart', {
+                    labels: topCountries.map(c => c[0]),
+                    datasets: [{
+                        label: 'FOB Value ($M)',
+                        data: topCountries.map(c => c[1] / 1000000),
+                        backgroundColor: '#2c5282'
+                    }]
+                });
+
+                // Top Consignees
+                const consigneeMap = new Map();
+                data.forEach(r => {
+                    consigneeMap.set(r.consignee, (consigneeMap.get(r.consignee) || 0) + r.fobValue);
+                });
+                const topConsignees = Array.from(consigneeMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 15);
+
+                this.createHorizontalChart('consigneesChart', {
+                    labels: topConsignees.map(c => c[0].substring(0, 30)),
+                    datasets: [{
+                        label: 'FOB Value ($M)',
+                        data: topConsignees.map(c => c[1] / 1000000),
+                        backgroundColor: '#2c5282'
+                    }]
+                });
+
+                // Country Pie Chart
+                const countryPieData = Array.from(countryMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 10);
+                this.createPieChart('countryPieChart', {
+                    labels: countryPieData.map(c => c[0]),
+                    data: countryPieData.map(c => c[1] / 1000000)
+                });
+
+                // Consignee Pie Chart
+                const consigneePieData = Array.from(consigneeMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 10);
+                this.createPieChart('consigneePieChart', {
+                    labels: consigneePieData.map(c => c[0].substring(0, 25)),
+                    data: consigneePieData.map(c => c[1] / 1000000)
+                });
+            },
+
+            createHorizontalChart(canvasId, config) {
+                const canvas = document.getElementById(canvasId);
+                if (!canvas) return;
+
+                if (this.charts[canvasId]) this.charts[canvasId].destroy();
+
+                const ctx = canvas.getContext('2d');
+                this.charts[canvasId] = new Chart(ctx, {
+                    type: 'bar',
+                    data: config,
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: true, position: 'bottom', labels: { font: { size: 11 }, color: '#2c3e50' } }
+                        },
+                        scales: {
+                            x: { ticks: { color: '#718096', font: { size: 11 } }, grid: { color: '#e5e7eb' } },
+                            y: { ticks: { color: '#718096', font: { size: 11 } }, grid: { display: false } }
+                        }
+                    }
+                });
+            },
+
+            createPieChart(canvasId, config) {
+                const canvas = document.getElementById(canvasId);
+                if (!canvas) return;
+
+                if (this.charts[canvasId]) this.charts[canvasId].destroy();
+
+                const ctx = canvas.getContext('2d');
+                const colors = ['#1a3a52', '#2c5282', '#3b5bdb', '#4c6ef5', '#5c7cfa', '#748ffc', '#899fec', '#9db2e8', '#afc5e0', '#c1d1d8'];
+                
+                this.charts[canvasId] = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: config.labels,
+                        datasets: [{
+                            data: config.data,
+                            backgroundColor: colors
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: true, position: 'bottom', labels: { font: { size: 11 }, color: '#2c3e50' } }
+                        }
+                    }
+                });
+            },
+
+            renderRiskAnalysis() {
+                const data = this.filteredData;
+                if (data.length === 0) {
+                    document.getElementById('riskGrid').innerHTML = '';
+                    return;
+                }
+
+                const totalRevenue = data.reduce((sum, r) => sum + r.fobValue, 0);
+
+                // Product HHI
+                const productMap = new Map();
+                data.forEach(r => {
+                    productMap.set(r.molecule, (productMap.get(r.molecule) || 0) + r.fobValue);
+                });
+                const productHHI = Array.from(productMap.values()).reduce((sum, val) => {
+                    const percentage = (val / totalRevenue) * 100;
+                    return sum + (percentage * percentage);
+                }, 0);
+
+                // Consignee HHI
+                const consigneeMap = new Map();
+                data.forEach(r => {
+                    consigneeMap.set(r.consignee, (consigneeMap.get(r.consignee) || 0) + r.fobValue);
+                });
+                const consigneeHHI = Array.from(consigneeMap.values()).reduce((sum, val) => {
+                    const percentage = (val / totalRevenue) * 100;
+                    return sum + (percentage * percentage);
+                }, 0);
+
+                // Country HHI
+                const countryMap = new Map();
+                data.forEach(r => {
+                    countryMap.set(r.country, (countryMap.get(r.country) || 0) + r.fobValue);
+                });
+                const countryHHI = Array.from(countryMap.values()).reduce((sum, val) => {
+                    const percentage = (val / totalRevenue) * 100;
+                    return sum + (percentage * percentage);
+                }, 0);
+
+                // Top 3 percentages
+                const top3Products = Array.from(productMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3).reduce((sum, p) => sum + p[1], 0) / totalRevenue * 100;
+                const top3Consignees = Array.from(consigneeMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3).reduce((sum, p) => sum + p[1], 0) / totalRevenue * 100;
+                const top3Countries = Array.from(countryMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3).reduce((sum, p) => sum + p[1], 0) / totalRevenue * 100;
+
+                document.getElementById('riskGrid').innerHTML = `
+                    <div class="risk-card">
+                        <div class="risk-label">Product HHI</div>
+                        <div class="risk-score">${productHHI.toFixed(2)}</div>
+                        <div class="risk-level ${productHHI > 1500 ? 'high' : ''}">
+                            ${productHHI > 1500 ? 'HIGH CONCENTRATION' : 'MODERATE'}
+                        </div>
+                    </div>
+                    <div class="risk-card">
+                        <div class="risk-label">Consignee HHI</div>
+                        <div class="risk-score">${consigneeHHI.toFixed(2)}</div>
+                        <div class="risk-level ${consigneeHHI > 2500 ? 'high' : ''}">
+                            ${consigneeHHI > 2500 ? 'HIGH CONCENTRATION' : 'MODERATE'}
+                        </div>
+                    </div>
+                    <div class="risk-card">
+                        <div class="risk-label">Country HHI</div>
+                        <div class="risk-score">${countryHHI.toFixed(2)}</div>
+                        <div class="risk-level ${countryHHI > 2500 ? 'high' : ''}">
+                            ${countryHHI > 2500 ? 'HIGH CONCENTRATION' : 'MODERATE'}
+                        </div>
+                    </div>
+                `;
+
+                // Risk Flags
+                const flags = [];
+                if (productHHI > 1500) flags.push('PRODUCT CONCENTRATION - Low product diversity');
+                if (consigneeHHI > 2500) flags.push('BUYER CONCENTRATION - High dependency on few buyers');
+                if (countryHHI > 2500) flags.push('GEOGRAPHIC CONCENTRATION - Exports concentrated in few countries');
+                if (top3Consignees > 70) flags.push('HIGH BUYER DEPENDENCY - Top 3 buyers account for ' + top3Consignees.toFixed(1) + '%');
+                if (top3Products > 50) flags.push('HIGH PRODUCT DEPENDENCY - Top 3 products account for ' + top3Products.toFixed(1) + '%');
+                if (top3Countries > 80) flags.push('HIGH GEOGRAPHIC DEPENDENCY - Top 3 countries account for ' + top3Countries.toFixed(1) + '%');
+
+                const flagsSection = document.getElementById('riskFlags');
+                if (flags.length > 0) {
+                    flagsSection.style.display = 'block';
+                    document.getElementById('flagList').innerHTML = flags.map(f => `<li class="flag-item"><span class="flag-indicator"></span>${f}</li>`).join('');
+                } else {
+                    flagsSection.style.display = 'none';
+                }
+            },
+
+            renderMatrices() {
+                const data = this.filteredData;
+                if (data.length === 0) return;
+
+                // Product × Country Matrix
+                const productCountryMap = new Map();
+                data.forEach(r => {
+                    const key = r.molecule + '|' + r.country;
+                    productCountryMap.set(key, (productCountryMap.get(key) || 0) + r.fobValue);
+                });
+
+                const productCountryData = Array.from(productCountryMap.entries())
+                    .map(([key, value]) => {
+                        const [product, country] = key.split('|');
+                        return { product, country, value };
+                    })
+                    .sort((a, b) => b.value - a.value)
+                    .slice(0, 100);
+
+                const products = [...new Set(productCountryData.map(d => d.product))].slice(0, 20);
+                const countries = [...new Set(productCountryData.map(d => d.country))].slice(0, 10);
+
+                let table = '<tr><th>Product</th>';
+                countries.forEach(c => table += `<th>${c.substring(0, 15)}</th>`);
+                table += '</tr>';
+
+                products.forEach(p => {
+                    table += `<tr><td style="font-weight: 600; font-size: 11px;">${p.substring(0, 20)}</td>`;
+                    countries.forEach(c => {
+                        const value = productCountryData.find(d => d.product === p && d.country === c);
+                        table += `<td>$${value ? (value.value / 1000000).toFixed(2) : '0'}M</td>`;
+                    });
+                    table += '</tr>';
+                });
+
+                document.getElementById('productCountryMatrix').style.display = 'block';
+                document.getElementById('productCountryTable').innerHTML = `<thead>${table}</thead><tbody></tbody>`;
+            },
+
+            renderDataTable() {
+                const data = this.filteredData.sort((a, b) => b.fobValue - a.fobValue).slice(0, 500);
+                if (data.length === 0) {
+                    document.getElementById('dataTableSection').style.display = 'none';
+                    return;
+                }
+
+                document.getElementById('dataTableSection').style.display = 'block';
+                const tbody = document.getElementById('dataTable').querySelector('tbody');
+                tbody.innerHTML = data.map(r => `
+                    <tr>
+                        <td>${r.molecule.substring(0, 25)}</td>
+                        <td>${r.country}</td>
+                        <td>${r.consignee.substring(0, 30)}</td>
+                        <td>${r.shipper.substring(0, 20)}</td>
+                        <td style="text-align: right;">$${(r.fobValue / 1000000).toFixed(2)}M</td>
+                        <td style="text-align: right;">${r.quantity.toLocaleString()}</td>
+                        <td>${r.form}</td>
+                    </tr>
+                `).join('');
+            },
+
+            downloadTemplate() {
+                const template = 'Molecule,Country Consignee,Consignee Name,Shipper Name,Sum of Estimated F.O.B Value $,Sum of Standard Qty,Form\n';
+                const blob = new Blob([template], { type: 'text/csv' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'pharma-export-template.csv';
+                link.click();
+                URL.revokeObjectURL(url);
+            },
+
+            exportCSV() {
+                if (this.filteredData.length === 0) {
+                    this.showAlert('No data to export', 'error');
+                    return;
+                }
+
+                const headers = ['Molecule', 'Country', 'Consignee', 'Shipper', 'FOB Value ($)', 'Quantity (Units)', 'Form'];
+                let csv = headers.join(',') + '\n';
+
+                this.filteredData.forEach(row => {
+                    csv += `"${row.molecule}","${row.country}","${row.consignee}","${row.shipper}","${row.fobValue.toFixed(2)}","${row.quantity.toFixed(0)}","${row.form}"\n`;
+                });
+
+                const blob = new Blob([csv], { type: 'text/csv' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `pharma-export-${new Date().toISOString().split('T')[0]}.csv`;
+                link.click();
+                URL.revokeObjectURL(url);
+                this.showAlert('Data exported as CSV', 'success');
+            },
+
+            exportJSON() {
+                if (this.filteredData.length === 0) {
+                    this.showAlert('No data to export', 'error');
+                    return;
+                }
+
+                const json = JSON.stringify(this.filteredData, null, 2);
+                const blob = new Blob([json], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `pharma-export-${new Date().toISOString().split('T')[0]}.json`;
+                link.click();
+                URL.revokeObjectURL(url);
+                this.showAlert('Data exported as JSON', 'success');
+            },
+
+            clearAll() {
+                if (confirm('Clear all data? This cannot be undone.')) {
+                    this.rawData = [];
+                    this.filteredData = [];
+                    this.companies = {};
+                    document.getElementById('fileInput').value = '';
+                    document.getElementById('fileList').style.display = 'none';
+                    document.getElementById('filtersSection').style.display = 'none';
+                    document.getElementById('metricsGrid').innerHTML = '<div class="empty-state">No data loaded - Upload CSV files to begin analysis</div>';
+                    Object.keys(this.charts).forEach(key => {
+                        if (this.charts[key]) this.charts[key].destroy();
+                    });
+                    this.showAlert('All data cleared', 'info');
+                }
+            },
+
+            closeModal() {
+                document.getElementById('detailModal').style.display = 'none';
+            },
+
+            updateTimestamp() {
+                document.getElementById('timestamp').textContent = new Date().toLocaleString();
+            },
+
+            showAlert(text, type) {
+                const alert = document.getElementById('alert');
+                alert.textContent = text;
+                alert.className = `alert show ${type}`;
+                setTimeout(() => alert.classList.remove('show'), 4000);
+            }
+        };
+
+        window.onclick = (event) => {
+            const modal = document.getElementById('detailModal');
+            if (event.target === modal) modal.style.display = 'none';
+        };
+
+        window.addEventListener('DOMContentLoaded', () => dashboard.init());
+    </script>
+</body>
+</html>
